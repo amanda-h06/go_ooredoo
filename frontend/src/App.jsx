@@ -34,6 +34,7 @@ function ServerDetailPage() {
   const [metrics, setMetrics] = useState([]);
   const [error, setError] = useState(null);
   const [page, setPage] = useState(0);
+  const [timeRange, setTimeRange] = useState('all'); // for chart dropdown
 
   useEffect(() => {
     const fetchMetrics = () => {
@@ -48,9 +49,22 @@ function ServerDetailPage() {
     return () => clearInterval(intervalId);                // cleanup - stops polling if ip changes or page leaves
   }, [ip]); // run every time the URL's ip param changes
 
-  const totalPages = Math.ceil(metrics.length / ROWS_PER_PAGE);
-  const pageRows = metrics.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
-  const chartData = [...metrics].reverse(); // copy of metrics array, oldest-first for charts (table stays newest-first)
+  const parseTimestamp = (ts) => new Date(ts.replace(' ', 'T')); // timestamp to JS date object
+
+  // filters the full metrics list down to just the selected time window
+  const filteredMetrics = (() => {
+    if (timeRange === 'all') return metrics;
+
+    const hoursMap = { '1h': 1, '6h': 6, '12h': 12 };
+    const hours = hoursMap[timeRange];
+    const cutoff = Date.now() - hours * 60 * 60 * 1000; // cutoff = now minus N hours, in ms
+
+    return metrics.filter((m) => parseTimestamp(m.timestamp).getTime() >= cutoff);
+  })();
+
+  const totalPages = Math.ceil(filteredMetrics.length / ROWS_PER_PAGE);
+  const pageRows = filteredMetrics.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
+  const chartData = [...filteredMetrics].reverse(); // copy of metrics array, oldest-first for charts (table stays newest-first)
 
   return (
     <div className="page">
@@ -58,6 +72,19 @@ function ServerDetailPage() {
         &larr; Back to servers
       </button>
       <h2 className="heading">{ip}</h2>
+
+      <select
+        className="time-range-select"
+        value={timeRange}
+        onChange={(e) => { setTimeRange(e.target.value); setPage(0); }} // reset to page 1 when range changes
+      >
+        <option value="1h">Last 1 hour</option>
+        <option value="6h">Last 6 hours</option>
+        <option value="12h">Last 12 hours</option>
+        <option value="all">All time</option>
+      </select>
+
+      <br /> <br />
 
       <div className="detail-layout">
         <div className="chart-section">

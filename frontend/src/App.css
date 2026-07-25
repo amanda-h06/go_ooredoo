@@ -96,6 +96,15 @@ body {
   font-size: 0.9rem;
 }
 
+.time-range-select {
+  margin-bottom: 1rem;
+  padding: 0.4rem 0.8rem;
+  background: #2c313c;
+  color: #e4e6eb;
+  border: 1px solid #3a3f4b;
+  border-radius: 6px;
+}
+
 @media (min-width: 900px) {
   .detail-layout {
     flex-direction: row;

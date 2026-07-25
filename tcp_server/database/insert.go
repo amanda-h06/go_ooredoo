@@ -2,10 +2,9 @@ package database
 
 import (
 	"fmt"
-	"time"
 	"system-monitor/models"
+	"time"
 )
-
 
 func InsertSystemInfo(info models.SystemInfo) error {
 
