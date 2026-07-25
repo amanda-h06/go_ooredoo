@@ -19,13 +19,20 @@ function App() {
   }, []); // [] empty dependency array - "run only once"
 
   useEffect(() => {
-    if (!selectedServer) return;
+  if (!selectedServer) return;
 
+  const fetchMetrics = () => {
     fetch(`${API_BASE}/api/metrics?server=${selectedServer}`)
       .then((res) => res.json())
       .then((data) => setMetrics(data))
       .catch((err) => setError(err.message));
-  }, [selectedServer]); // run every time selectedServer changes
+  };
+
+  fetchMetrics();                              // run once immediately
+  const intervalId = setInterval(fetchMetrics, 10000); // then every 10s
+
+  return () => clearInterval(intervalId);       // cleanup
+}, [selectedServer]); // run every time selectedServer changes
 
   // table view if server is selected
   if (selectedServer) {
