@@ -57,7 +57,7 @@ function ServerDetailPage() {
 
     const hoursMap = { '1h': 1, '6h': 6, '12h': 12 };
     const hours = hoursMap[timeRange];
-    const cutoff = Date.now() - hours * 60 * 60 * 1000; // cutoff = now minus N hours, in ms
+    const cutoff = Date.now() - hours * 60 * 60 * 1000; // cutoff = hours ago in ms
 
     return metrics.filter((m) => parseTimestamp(m.timestamp).getTime() >= cutoff);
   })();

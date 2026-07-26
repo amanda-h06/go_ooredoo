@@ -58,6 +58,8 @@ func handleConnection(conn net.Conn) {
 func main() {
 
 	database.InitDB()
+	database.InitUsersTable()
+	database.EnsureAdminExists()
 
 	// 1. Listen (TCP :8080)
 	listener, err := net.Listen("tcp",":8080")
