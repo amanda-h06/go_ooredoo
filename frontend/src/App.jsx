@@ -64,7 +64,7 @@ function ServerDetailPage() {
   const [metrics, setMetrics] = useState([]);
   const [error, setError] = useState(null);
   const [page, setPage] = useState(0);
-  const [timeRange, setTimeRange] = useState('all'); // for chart dropdown
+  const [timeRange, setTimeRange] = useState('6h'); // for chart dropdown
 
   useEffect(() => {
     const fetchMetrics = () => {
