@@ -5,6 +5,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { Navigate } from 'react-router-dom';
 import { isLoggedIn, clearToken, authFetch } from './auth';
 import Login from './Login';
+import CreateUser from './CreateUser';
 
 const API_BASE = 'http://localhost:8081';
 const ROWS_PER_PAGE = 10;
@@ -12,11 +13,19 @@ const ROWS_PER_PAGE = 10;
 function ServerListPage() {
   const navigate = useNavigate(); // to change URL when a card is clicked
   const [servers, setServers] = useState([]);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     authFetch(`${API_BASE}/api/servers`)
       .then((res) => res.json())
       .then((data) => setServers(data));
+  }, []);
+
+  useEffect(() => {
+    authFetch(`${API_BASE}/api/me`)
+      .then((res) => res.json())
+      .then((data) => setIsAdmin(data.role === "admin"))
+      .catch(() => setIsAdmin(false));
   }, []);
 
   const handleLogout = () => {
@@ -26,8 +35,13 @@ function ServerListPage() {
 
   return (
     <div className="page">
-      <button className="back-button" onClick={handleLogout}>Log out</button>
-      <h1 className="heading">Server Metrics</h1>
+      {isAdmin && (
+        <button className="back-button" onClick={() => navigate('/create-user')}>
+          Create user
+        </button>
+      )}
+      &nbsp;&nbsp;
+      <button className="back-button" onClick={handleLogout}>Log out</button>      <h1 className="heading">Server Metrics</h1>
       <div className="grid">
         {servers.map((ip, index) => (
           <div
@@ -212,6 +226,7 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<ProtectedRoute><ServerListPage /></ProtectedRoute>} />
       <Route path="/server/:ip" element={<ProtectedRoute><ServerDetailPage /></ProtectedRoute>} />
+      <Route path="/create-user" element={<ProtectedRoute><CreateUser /></ProtectedRoute>} />
     </Routes>
   );
 }
