@@ -19,8 +19,8 @@ func main() {
 	http.HandleFunc("/api/users", withCORS(requireAdmin(createUserHandler)))
 	http.HandleFunc("/api/me", withCORS(requireAuth(meHandler)))
 	
-	http.HandleFunc("/api/servers", withCORS(serversHandler)) // cross origin resource sharing
-	http.HandleFunc("/api/metrics", withCORS(metricsHandler))
+	http.HandleFunc("/api/servers", withCORS(requireAuth(serversHandler))) // cross origin resource sharing
+	http.HandleFunc("/api/metrics", withCORS(requireAuth(metricsHandler)))
 
 	log.Println("API server listening on :8081")
 	log.Fatal(http.ListenAndServe(":8081", nil)) // starts the HTTP server and blocks if the server crashes
@@ -138,9 +138,17 @@ func metricsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // middleware
-func withCORS(next http.HandlerFunc) http.HandlerFunc { // to accept frontend from diff port
+func withCORS(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
 		next(w, r)
 	}
 }

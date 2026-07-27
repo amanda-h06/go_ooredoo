@@ -2,15 +2,31 @@ import { useState, useEffect } from 'react'; // stores data , runs code when smt
 import { Routes, Route, useNavigate, useParams } from 'react-router-dom'; // Routes/Route = map URL to component, useNavigate = change URL in code, useParams = read URL params
 import './App.css';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { Navigate } from 'react-router-dom';
+import { isLoggedIn, clearToken, authFetch } from './auth';
+import Login from './Login';
 
 const API_BASE = 'http://localhost:8081';
 const ROWS_PER_PAGE = 10;
 
-function ServerListPage({ servers }) {
+function ServerListPage() {
   const navigate = useNavigate(); // to change URL when a card is clicked
+  const [servers, setServers] = useState([]);
+
+  useEffect(() => {
+    authFetch(`${API_BASE}/api/servers`)
+      .then((res) => res.json())
+      .then((data) => setServers(data));
+  }, []);
+
+  const handleLogout = () => {
+    clearToken();
+    navigate('/login');
+  };
 
   return (
     <div className="page">
+      <button className="back-button" onClick={handleLogout}>Log out</button>
       <h1 className="heading">Server Metrics</h1>
       <div className="grid">
         {servers.map((ip, index) => (
@@ -38,7 +54,7 @@ function ServerDetailPage() {
 
   useEffect(() => {
     const fetchMetrics = () => {
-      fetch(`${API_BASE}/api/metrics?server=${ip}`) // gets json for this specific server
+      authFetch(`${API_BASE}/api/metrics?server=${ip}`) // gets json for this specific server
         .then((res) => res.json()) // converts to JS array
         .then((data) => setMetrics(data)) // stores array
         .catch((err) => setError(err.message)); // stores error if any
@@ -180,22 +196,25 @@ function ServerDetailPage() {
   );
 }
 
+// wrapper
+// redirects to /login if there's no token; otherwise renders the page normally
+function ProtectedRoute({ children }) {
+  if (!isLoggedIn()) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
 // top-level component - fetches the server list once, and decides which page to render based on the URL
 function App() {
-  const [servers, setServers] = useState([]); // var + the function to change it since empty
-
-  useEffect(() => { // runs after page loads
-    fetch(`${API_BASE}/api/servers`) // gets json
-      .then((res) => res.json()) // converts to JS array
-      .then((data) => setServers(data)); // stores array
-  }, []); // [] empty dependency array - "run only once"
-
   return (
-    <Routes> {/* checks current URL against each Route below and renders the matching one */}
-      <Route path="/" element={<ServerListPage servers={servers} />} />
-      <Route path="/server/:ip" element={<ServerDetailPage />} />
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/" element={<ProtectedRoute><ServerListPage /></ProtectedRoute>} />
+      <Route path="/server/:ip" element={<ProtectedRoute><ServerDetailPage /></ProtectedRoute>} />
     </Routes>
   );
 }
+
 
 export default App;
