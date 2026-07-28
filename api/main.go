@@ -18,7 +18,7 @@ func main() {
 	http.HandleFunc("/api/login", withCORS(loginHandler))
 	http.HandleFunc("/api/users", withCORS(requireAdmin(createUserHandler)))
 	http.HandleFunc("/api/me", withCORS(requireAuth(meHandler)))
-	
+	http.HandleFunc("/api/export", withCORS(requireAuth(exportHandler)))
 	http.HandleFunc("/api/servers", withCORS(requireAuth(serversHandler))) // cross origin resource sharing
 	http.HandleFunc("/api/metrics", withCORS(requireAuth(metricsHandler)))
 
