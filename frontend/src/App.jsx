@@ -92,6 +92,31 @@ function ServerDetailPage() {
     return metrics.filter((m) => parseTimestamp(m.timestamp).getTime() >= cutoff);
   })();
 
+  const handleExport = () => {
+  // authFetch so the Authorization header is attached, same as every other protected call
+  authFetch(`${API_BASE}/api/export`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // sends exactly what the charts/table currently show - same time range, same rows
+    body: JSON.stringify({ server: ip, metrics: filteredMetrics }),
+  })
+    .then((res) => {
+      if (!res.ok) throw new Error('Export failed');
+      return res.blob(); // read the response as raw binary data, not JSON
+    })
+    .then((blob) => {
+      const url = URL.createObjectURL(blob); // temporary browser-only URL pointing at the blob
+      const a = document.createElement('a'); // an invisible link element, created purely in memory
+      a.href = url;
+      a.download = `metrics_${ip}.xlsx`; // suggested filename for the download dialog
+      document.body.appendChild(a); // has to be in the DOM for .click() to work in all browsers
+      a.click(); // triggers the "save file" browser behavior
+      a.remove(); // clean up the temporary element
+      URL.revokeObjectURL(url); // free the browser-held memory for the blob
+    })
+    .catch((err) => setError(err.message));
+};
+
   const totalPages = Math.ceil(filteredMetrics.length / ROWS_PER_PAGE);
   const pageRows = filteredMetrics.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
   const chartData = [...filteredMetrics].reverse(); // copy of metrics array, oldest-first for charts (table stays newest-first)
@@ -113,6 +138,12 @@ function ServerDetailPage() {
         <option value="12h">Last 12 hours</option>
         <option value="all">All time</option>
       </select>
+
+      &nbsp;&nbsp;
+
+      <button className="back-button" onClick={handleExport}>
+        Export to Excel
+      </button>
 
       <br /> <br />
 

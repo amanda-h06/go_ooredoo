@@ -5,8 +5,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/xuri/excelize/v2"
 	"system-monitor/tcp_server/database"
+
+	"github.com/xuri/excelize/v2"
 )
 
 // what the frontend sends us - which server this is for (used in the filename)
@@ -100,7 +101,9 @@ func writeMetricSheet(f *excelize.File, sheetName string, metrics []database.Met
 	f.AddChart(sheetName, "E2", &excelize.Chart{ // "E2" = where the chart sits, clear of the data columns
 		Type: excelize.Line,
 		Series: []excelize.ChartSeries{
-			{Name: sheetName + " %", Categories: catRange, Values: valRange},
+			{Name: sheetName + " %", Categories: catRange, Values: valRange,
+				Marker: excelize.ChartMarker{Symbol: "none"},
+				Line:   excelize.LineOptions{Width: 1.0}},
 		},
 		Title: excelize.ChartTitle{
 			Paragraph: []excelize.RichTextRun{{Text: sheetName + " usage over time"}},
@@ -129,14 +132,21 @@ func writeCombinedSheet(f *excelize.File, sheetName string, metrics []database.M
 	}
 
 	lastRow := len(metrics) + 1
-	catRange := sheetName + "!$B$2:$B$" + strconv.Itoa(lastRow) // shared timestamp axis for all 3 series
+	quotedSheet := "'" + sheetName + "'" // sheet names containing spaces must be quoted in Excel range formulas
+	catRange := quotedSheet + "!$B$2:$B$" + strconv.Itoa(lastRow)
 
-	f.AddChart(sheetName, "G2", &excelize.Chart{ // "G2" - one column further right, since this sheet has 5 data columns not 3
+	f.AddChart(sheetName, "G2", &excelize.Chart{
 		Type: excelize.Line,
 		Series: []excelize.ChartSeries{
-			{Name: "CPU %", Categories: catRange, Values: sheetName + "!$C$2:$C$" + strconv.Itoa(lastRow)},
-			{Name: "Memory %", Categories: catRange, Values: sheetName + "!$D$2:$D$" + strconv.Itoa(lastRow)},
-			{Name: "Disk %", Categories: catRange, Values: sheetName + "!$E$2:$E$" + strconv.Itoa(lastRow)},
+			{Name: "CPU %", Categories: catRange, Values: quotedSheet + "!$C$2:$C$" + strconv.Itoa(lastRow),
+				Marker: excelize.ChartMarker{Symbol: "none"},
+				Line:   excelize.LineOptions{Width: 1.0}},
+			{Name: "Memory %", Categories: catRange, Values: quotedSheet + "!$D$2:$D$" + strconv.Itoa(lastRow),
+				Marker: excelize.ChartMarker{Symbol: "none"},
+				Line:   excelize.LineOptions{Width: 1.0}},
+			{Name: "Disk %", Categories: catRange, Values: quotedSheet + "!$E$2:$E$" + strconv.Itoa(lastRow),
+				Marker: excelize.ChartMarker{Symbol: "none"},
+				Line:   excelize.LineOptions{Width: 1.0}},
 		},
 		Title: excelize.ChartTitle{
 			Paragraph: []excelize.RichTextRun{{Text: "All usages over time"}},
